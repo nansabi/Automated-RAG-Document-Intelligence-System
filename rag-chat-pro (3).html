@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DocuMind AI</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1117;
+    display: flex; justify-content: center; align-items: center;
+    min-height: 100vh; padding: 20px;
+  }
+  #app {
+    width: 100%; max-width: 780px; height: 92vh; max-height: 860px;
+    display: flex; flex-direction: column;
+    background: #16181f; border-radius: 20px; border: 1px solid #2a2d3a; overflow: hidden;
+  }
+  #header {
+    padding: 18px 24px; background: #1a1d27; border-bottom: 1px solid #2a2d3a;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px; background: #6c63ff;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .logo svg { width: 22px; height: 22px; fill: #fff; }
+  .header-text h1 { font-size: 16px; font-weight: 600; color: #f0f0f5; }
+  .header-text p { font-size: 12px; color: #7a7d8e; margin-top: 2px; }
+  #status-pill {
+    margin-left: auto; display: flex; align-items: center; gap: 6px;
+    border-radius: 20px; padding: 5px 12px; font-size: 12px;
+    background: #1e2d22; border: 1px solid #2d4a32; color: #4ade80;
+  }
+  #status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  #suggestions { padding: 14px 20px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .sq {
+    background: #1e2130; border: 1px solid #2e3248; border-radius: 20px;
+    padding: 7px 14px; font-size: 12px; color: #9b9fb5; cursor: pointer; transition: all .15s;
+  }
+  .sq:hover { background: #252840; color: #c5c8e0; border-color: #6c63ff; }
+  #messages {
+    flex: 1; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 16px;
+    scrollbar-width: thin; scrollbar-color: #2a2d3a transparent;
+  }
+  #messages::-webkit-scrollbar { width: 4px; }
+  #messages::-webkit-scrollbar-thumb { background: #2a2d3a; border-radius: 4px; }
+  .row { display: flex; align-items: flex-end; gap: 10px; }
+  .row.user { flex-direction: row-reverse; }
+  .av {
+    width: 32px; height: 32px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; flex-shrink: 0;
+  }
+  .av.bot { background: #6c63ff; color: #fff; }
+  .av.user { background: #2563eb; color: #fff; }
+  .bubble {
+    max-width: 72%; padding: 12px 16px; border-radius: 16px;
+    font-size: 14px; line-height: 1.65; white-space: pre-wrap; word-break: break-word;
+  }
+  .bubble.bot { background: #1e2130; color: #d4d6e4; border: 1px solid #2a2d3a; border-bottom-left-radius: 4px; }
+  .bubble.user { background: #6c63ff; color: #fff; border-bottom-right-radius: 4px; }
+  .bubble.err { background: #2a1a1a; color: #f87171; border: 1px solid #4a2020; border-bottom-left-radius: 4px; font-size: 13px; }
+  .ts { font-size: 11px; color: #4a4e63; padding: 0 4px; align-self: flex-end; }
+  .typing-b {
+    background: #1e2130; border: 1px solid #2a2d3a;
+    border-radius: 16px; border-bottom-left-radius: 4px;
+    padding: 14px 18px; display: flex; gap: 5px; align-items: center;
+  }
+  .typing-b span { width: 7px; height: 7px; border-radius: 50%; background: #6c63ff; animation: bnc 1.3s infinite; }
+  .typing-b span:nth-child(2){animation-delay:.2s}
+  .typing-b span:nth-child(3){animation-delay:.4s}
+  @keyframes bnc{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+  #welcome {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; flex: 1; padding: 32px; text-align: center; gap: 10px;
+  }
+  #welcome .wi {
+    width: 56px; height: 56px; background: #6c63ff22; border: 1px solid #6c63ff44;
+    border-radius: 18px; display: flex; align-items: center; justify-content: center; margin-bottom: 6px;
+  }
+  #welcome .wi svg { width: 28px; height: 28px; fill: #6c63ff; }
+  #welcome h2 { font-size: 20px; font-weight: 600; color: #e0e2f0; }
+  #welcome p { font-size: 14px; color: #6b7280; max-width: 360px; line-height: 1.6; }
+  #input-wrap { padding: 16px 20px; background: #1a1d27; border-top: 1px solid #2a2d3a; }
+  #input-box {
+    display: flex; align-items: center; gap: 10px;
+    background: #0f1117; border: 1px solid #2e3248;
+    border-radius: 14px; padding: 8px 8px 8px 16px; transition: border-color .2s;
+  }
+  #input-box:focus-within { border-color: #6c63ff; }
+  #msg-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    font-size: 14px; color: #d4d6e4; font-family: inherit;
+    resize: none; max-height: 120px; line-height: 1.5; padding: 4px 0;
+  }
+  #msg-input::placeholder { color: #4a4e63; }
+  #send-btn {
+    width: 38px; height: 38px; border-radius: 10px; background: #6c63ff;
+    border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: opacity .15s, transform .1s; flex-shrink: 0;
+  }
+  #send-btn:hover { opacity: .85; }
+  #send-btn:active { transform: scale(0.94); }
+  #send-btn:disabled { opacity: .35; cursor: not-allowed; }
+  #send-btn svg { width: 18px; height: 18px; fill: #fff; }
+  #hint { font-size: 11px; color: #3a3e52; margin-top: 8px; text-align: center; }
+  #debug {
+    font-size: 11px; color: #4a4e63; padding: 5px 16px;
+    background: #13151c; border-top: 1px solid #1e2130;
+    font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2zm0 2v2H9V4h3zm-3 5v2h6V9H9zm0 4v2h6v-2H9zm0 4v2h4v-2H9z"/></svg>
+    </div>
+    <div class="header-text">
+      <h1>DocuMind AI</h1>
+      <p>Ask anything about your documents</p>
+    </div>
+    <div id="status-pill"><div class="dot"></div>Online</div>
+  </div>
+
+  <div id="suggestions">
+    <button class="sq" onclick="qs(this)">What is this document about?</button>
+    <button class="sq" onclick="qs(this)">What are the key skills?</button>
+    <button class="sq" onclick="qs(this)">List all projects</button>
+    <button class="sq" onclick="qs(this)">What is the education background?</button>
+  </div>
+
+  <div id="messages">
+    <div id="welcome">
+      <div class="wi">
+        <svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3V4a2 2 0 0 1 2-2zm0 2v2H9V4h3zm-3 5v2h6V9H9zm0 4v2h6v-2H9zm0 4v2h4v-2H9z"/></svg>
+      </div>
+      <h2>How can I help you?</h2>
+      <p>I have access to your uploaded documents. Ask me any question and I'll find the answer instantly.</p>
+    </div>
+  </div>
+
+  <div id="input-wrap">
+    <div id="input-box">
+      <textarea id="msg-input" placeholder="Ask a question about your document..." rows="1"></textarea>
+      <button id="send-btn">
+        <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+      </button>
+    </div>
+    <div id="hint">Press Enter to send &nbsp;·&nbsp; Shift+Enter for new line</div>
+  </div>
+  <div id="debug">Ready...</div>
+</div>
+
+<script>
+const WEBHOOK = "http://localhost:5678/webhook/25128f84-3890-4cf7-86b1-ade948a6e5a1";
+const msgs = document.getElementById('messages');
+const inp = document.getElementById('msg-input');
+const btn = document.getElementById('send-btn');
+const dbg = document.getElementById('debug');
+const welcome = document.getElementById('welcome');
+let busy = false;
+
+function log(m) { dbg.textContent = m; console.log(m); }
+function ts() { return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function rmWelcome() { if(welcome&&welcome.parentNode) welcome.remove(); }
+
+function extractAnswer(raw) {
+  // Try every possible field name n8n might return
+  if (!raw || raw.trim() === '') return null;
+  try {
+    const d = JSON.parse(raw);
+    // Handle array response (n8n sometimes returns array)
+    const obj = Array.isArray(d) ? d[0] : d;
+    return obj.answer || obj.output || obj.message || obj.content ||
+           obj.text || obj.response || obj.result ||
+           (obj.choices && obj.choices[0] && obj.choices[0].message && obj.choices[0].message.content) ||
+           JSON.stringify(obj);
+  } catch(e) {
+    return raw.trim();
+  }
+}
+
+function addMsg(text, type) {
+  rmWelcome();
+  const row = document.createElement('div');
+  row.className = 'row' + (type==='user' ? ' user' : '');
+  const av = document.createElement('div');
+  av.className = 'av ' + (type==='user' ? 'user' : 'bot');
+  av.textContent = type==='user' ? 'U' : 'AI';
+  const b = document.createElement('div');
+  b.className = 'bubble ' + (type==='error' ? 'err' : type);
+  b.textContent = text || '(empty response)';
+  const t = document.createElement('div');
+  t.className = 'ts'; t.textContent = ts();
+  if(type==='user') { row.append(t,b,av); } else { row.append(av,b,t); }
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  rmWelcome();
+  const row = document.createElement('div');
+  row.className = 'row'; row.id = 'tr';
+  const av = document.createElement('div');
+  av.className = 'av bot'; av.textContent = 'AI';
+  const tb = document.createElement('div');
+  tb.className = 'typing-b';
+  tb.innerHTML = '<span></span><span></span><span></span>';
+  row.append(av, tb);
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function rmTyping() { const t=document.getElementById('tr'); if(t)t.remove(); }
+
+async function send() {
+  const text = inp.value.trim();
+  if (!text || busy) return;
+  busy = true; btn.disabled = true;
+  inp.value = ''; inp.style.height = 'auto';
+  addMsg(text, 'user');
+  showTyping();
+  log('Sending: ' + text.substring(0,40) + '...');
+
+  try {
+    const res = await fetch(WEBHOOK, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text })
+    });
+
+    const raw = await res.text();
+    log('Got response (' + raw.length + ' chars): ' + raw.substring(0, 80));
+
+    rmTyping();
+    const answer = extractAnswer(raw);
+    addMsg(answer || '(no answer returned)', answer ? 'bot' : 'error');
+
+  } catch(e) {
+    rmTyping();
+    log('FETCH ERROR: ' + e.message);
+    addMsg('Cannot reach n8n.\n\nError: ' + e.message, 'error');
+  }
+
+  busy = false; btn.disabled = false; inp.focus();
+}
+
+function qs(b) { inp.value = b.textContent; send(); }
+btn.addEventListener('click', send);
+inp.addEventListener('keydown', e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} });
+inp.addEventListener('input', function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,120)+'px'; });
+</script>
+</body>
+</html>

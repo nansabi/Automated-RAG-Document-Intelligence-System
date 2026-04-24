@@ -1,0 +1,188 @@
+{
+  "name": "CHAT-TRIGGER",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2ce46448-9672-49c4-96cf-842745ff26b9",
+      "name": "When chat message received",
+      "webhookId": "2ad5a8fd-7c05-4b21-8298-d589e054ebc4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cohere.ai/v1/embed",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer KWv9ZzvWj6BLJsiI78KrgIs9vFFJ9DzuO6hP2wqe"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"texts\": [\"{{ $json.chatInput }}\"],\n  \"model\": \"embed-english-v3.0\",\n  \"input_type\": \"search_query\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b8e90fe9-e9ef-49f5-a082-4bdbd1665e17",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://qbhkurhxpihleyajzots.supabase.co/rest/v1/rpc/match_documents",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFiaGt1cmh4cGlobGV5YWp6b3RzIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3Njk1MDQxNCwiZXhwIjoyMDkyNTI2NDE0fQ.ayH_WGNmEoyHUOrn3QeiemrLznnoCBoDd7cx0xItnBQ"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFiaGt1cmh4cGlobGV5YWp6b3RzIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3Njk1MDQxNCwiZXhwIjoyMDkyNTI2NDE0fQ.ayH_WGNmEoyHUOrn3QeiemrLznnoCBoDd7cx0xItnBQ"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query_embedding\": {{ JSON.stringify($json.embeddings[0]) }},\n  \"match_threshold\": 0.1,\n  \"match_count\": 5\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "c5f803a4-9ca5-4071-acd6-991bfe7363cb",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a helpful assistant. Answer ONLY from the context provided. If the answer is not in the context, say I don't know.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\"Context:\\n\" + $('HTTP Request1').all().map(item => item.json.content).join('\\n\\n') + \"\\n\\nQuestion: \" + $('When chat message received').item.json.chatInput) }}\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "d5845d2c-fcc5-4985-a5fc-dbfa62a20a58",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const answer = $input.item.json.choices[0].message.content;\nreturn { json: { output: answer } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "55f50310-7ba9-4a9c-b77c-28c1323b88bc",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8839d4c4-7fc2-4118-9537-212582700260",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5b551f87ac33c0290cb2456c971a852ef3b538b851ec52ec693bd5c2cad42793"
+  },
+  "id": "tCDsOxUK5hOFc6O0",
+  "tags": []
+}

@@ -1,0 +1,218 @@
+{
+  "name": "CHAT-TRIGGER-2",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cohere.ai/v1/embed",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer KWv9ZzvWj6BLJsiI78KrgIs9vFFJ9DzuO6hP2wqe"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"texts\": [\"{{ $json.body.message }}\"],\n  \"model\": \"embed-english-v3.0\",\n  \"input_type\": \"search_query\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -192,
+        -32
+      ],
+      "id": "994a127f-b068-451e-84ec-f59cfbef1b81",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://qbhkurhxpihleyajzots.supabase.co/rest/v1/rpc/match_documents",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFiaGt1cmh4cGlobGV5YWp6b3RzIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3Njk1MDQxNCwiZXhwIjoyMDkyNTI2NDE0fQ.ayH_WGNmEoyHUOrn3QeiemrLznnoCBoDd7cx0xItnBQ"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFiaGt1cmh4cGlobGV5YWp6b3RzIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3Njk1MDQxNCwiZXhwIjoyMDkyNTI2NDE0fQ.ayH_WGNmEoyHUOrn3QeiemrLznnoCBoDd7cx0xItnBQ"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"query_embedding\": {{ JSON.stringify($json.embeddings[0]) }},\n  \"match_threshold\": 0.01,\n  \"match_count\": 5\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        32,
+        -48
+      ],
+      "id": "481fd10c-0ec0-44e2-80fe-33a38998e07d",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-oss-120b\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a helpful assistant. Answer ONLY from the context provided. If the answer is not in the context, say I don't know.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\"Context:\\n\" + $('HTTP Request1').all().map(item => item.json.content).join('\\n\\n') + \"\\n\\nQuestion: \" + $('Webhook').item.json.body.message) }}\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        -112
+      ],
+      "id": "c88d29a4-f3c0-4751-9dc9-f2d3249f085d",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.all()[0];\n\nconst answer = item.json?.choices?.[0]?.message?.content;\n\nreturn [\n  {\n    json: {\n      output: answer || \"I don't know\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -32
+      ],
+      "id": "2315148c-077f-4a64-87a8-dfccd10f03c0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "25128f84-3890-4cf7-86b1-ade948a6e5a1",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -400,
+        -32
+      ],
+      "id": "2abbb4b2-e8f6-494f-85f4-44b6cf4cb8d0",
+      "name": "Webhook",
+      "webhookId": "25128f84-3890-4cf7-86b1-ade948a6e5a1"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        624,
+        -32
+      ],
+      "id": "dfa0b353-6be2-48a4-878a-d6f5e9ae6a13",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c29da736-d099-4feb-a595-0958c83d5114",
+  "meta": {
+    "instanceId": "5b551f87ac33c0290cb2456c971a852ef3b538b851ec52ec693bd5c2cad42793"
+  },
+  "id": "8MmKj7Gijiaf3RfV",
+  "tags": []
+}
